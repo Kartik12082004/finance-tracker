@@ -19,7 +19,10 @@ type GoalsProps = {
 };
 
 function formatAmount(amount: number): string {
-  return amount.toFixed(2);
+  return amount.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 function formatDate(date: string): string {

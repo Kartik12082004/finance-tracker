@@ -19,7 +19,10 @@ import type {
 } from "../types/recurringTransaction";
 import type { TransactionType } from "../types/transaction";
 function formatAmount(amount: number): string {
-  return amount.toFixed(2);
+  return amount.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 function formatDate(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB");

@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Category, CategoryType } from "../types/category";
 import { Pencil, Trash2 } from "lucide-react";
 import {
+  buildCategoryColorMap,
+  FALLBACK_CATEGORY_COLOR,
+} from "../utils/categoryColors";
+import {
   createCategory,
   deleteCategory,
   updateCategory,
@@ -25,6 +29,7 @@ type CategoryRowProps = {
   onDelete: (category: Category) => void;
   collapsedCategories: Set<string>;
   onToggleCollapse: (categoryId: string) => void;
+  colors: Map<string, string>;
 };
 
 function getChildren(categories: Category[], parentId: string | null) {
@@ -38,7 +43,9 @@ function CategoryRow({
   onDelete,
   collapsedCategories,
   onToggleCollapse,
+  colors,
 }: CategoryRowProps) {
+  const color = colors.get(category.id) ?? FALLBACK_CATEGORY_COLOR;
   const children = getChildren(categories, category.id);
   const hasChildren = children.length > 0;
   const isCollapsed = collapsedCategories.has(category.id);
@@ -68,6 +75,14 @@ function CategoryRow({
           ) : (
             <span className="category-collapse-spacer" aria-hidden="true" />
           )}
+
+          <span
+            className="category-swatch"
+            style={{ color, backgroundColor: `${color}1f` }}
+            aria-hidden="true"
+          >
+            {category.name.charAt(0).toUpperCase()}
+          </span>
 
           <div className="category-name">{category.name}</div>
 
@@ -122,6 +137,7 @@ function CategoryRow({
               onDelete={onDelete}
               collapsedCategories={collapsedCategories}
               onToggleCollapse={onToggleCollapse}
+              colors={colors}
             />
           ))}
         </div>
@@ -134,6 +150,10 @@ export default function Categories({
   categories,
   onCategoriesChanged,
 }: CategoriesProps) {
+  const categoryColors = useMemo(
+    () => buildCategoryColorMap(categories),
+    [categories],
+  );
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -299,7 +319,9 @@ export default function Categories({
     const rootCategories = getChildren(sectionCategories, null);
 
     return (
-      <section className="category-section">
+      <section
+        className={`category-section category-section-${type.toLowerCase()}`}
+      >
         <div className="category-section-header">
           <div>
             <p className="eyebrow">
@@ -327,6 +349,7 @@ export default function Categories({
                 onDelete={handleDelete}
                 collapsedCategories={collapsedCategories}
                 onToggleCollapse={toggleCategoryCollapse}
+                colors={categoryColors}
               />
             ))}
           </div>

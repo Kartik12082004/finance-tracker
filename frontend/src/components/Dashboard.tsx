@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  buildCategoryColorMap,
+  FALLBACK_CATEGORY_COLOR,
+} from "../utils/categoryColors";
 import { ArrowDownRight, ArrowUpRight, PiggyBank, Percent } from "lucide-react";
 
 import {
@@ -64,6 +68,22 @@ function formatAmount(amount: number) {
   });
 }
 
+function getChartMax(maxValue: number) {
+  if (maxValue <= 0) {
+    return 1;
+  }
+
+  // Four gridline intervals, each a round number (e.g. 25K, 50K, 1L).
+  const rawStep = maxValue / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const step =
+    [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+      .map((multiplier) => multiplier * magnitude)
+      .find((candidate) => candidate >= rawStep) ?? 10 * magnitude;
+
+  return step * 4;
+}
+
 function formatCompactAmount(amount: number) {
   return new Intl.NumberFormat("en-IN", {
     notation: "compact",
@@ -75,28 +95,12 @@ function formatCurrency(amount: number) {
   return `₹${formatAmount(amount)}`;
 }
 
-const CATEGORY_COLORS = [
-  "#16a34a",
-  "#3b82f6",
-  "#f59e0b",
-  "#8b5cf6",
-  "#ec4899",
-  "#06b6d4",
-  "#f97316",
-  "#64748b",
-];
-
-function getCategoryColor(categoryId: string) {
-  let hash = 0;
-
-  for (let index = 0; index < categoryId.length; index++) {
-    hash = (hash * 31 + categoryId.charCodeAt(index)) >>> 0;
-  }
-
-  return CATEGORY_COLORS[hash % CATEGORY_COLORS.length];
-}
-
 export default function Dashboard({ refreshKey, categories }: DashboardProps) {
+  const categoryColors = useMemo(
+    () => buildCategoryColorMap(categories),
+    [categories],
+  );
+
   const initialMonth = getInitialMonth();
 
   const [selectedYear, setSelectedYear] = useState(initialMonth.year);
@@ -243,20 +247,20 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
       const start = currentPercentage;
       currentPercentage += (group.amount / totalCategorySpending) * 100;
 
-      return `${getCategoryColor(group.category.id)} ${
+      return `${categoryColors.get(group.category.id) ?? FALLBACK_CATEGORY_COLOR} ${
         start * 3.6
       }deg ${currentPercentage * 3.6}deg`;
     });
 
     return `conic-gradient(${segments.join(", ")})`;
-  }, [categorySpendingGroups, totalCategorySpending]);
+  }, [categorySpendingGroups, totalCategorySpending, categoryColors]);
 
   const maxMonthlyAmount = Math.max(
     ...incomeVsExpense.flatMap((entry) => [entry.income, entry.expenses]),
     0,
   );
 
-  const chartMax = maxMonthlyAmount > 0 ? maxMonthlyAmount * 1.1 : 1;
+  const chartMax = getChartMax(maxMonthlyAmount);
 
   const chartMonths = Array.from({ length: 12 }, (_, index) => {
     const month = index + 1;
@@ -466,7 +470,8 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
 
                   <strong
                     className={`dashboard-account-balance ${
-                      account.accountType === "CREDIT_CARD"
+                      account.accountType === "CREDIT_CARD" &&
+                      account.balance > 0
                         ? "credit-card-debt"
                         : ""
                     }`}
@@ -533,6 +538,9 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
                     totalCategorySpending > 0
                       ? (group.amount / totalCategorySpending) * 100
                       : 0;
+                  const groupColor =
+                    categoryColors.get(group.category.id) ??
+                    FALLBACK_CATEGORY_COLOR;
 
                   return (
                     <div
@@ -541,7 +549,15 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
                     >
                       <div className="dashboard-category-row">
                         <div className="dashboard-category-name">
-                          {hasChildren ? (
+                          <span
+                            className="dashboard-category-swatch"
+                            style={{ backgroundColor: groupColor }}
+                            aria-hidden="true"
+                          />
+
+                          <strong>{group.category.name}</strong>
+
+                          {hasChildren && (
                             <button
                               type="button"
                               className="dashboard-category-toggle"
@@ -551,19 +567,7 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
                             >
                               {isExpanded ? "▾" : "▸"}
                             </button>
-                          ) : (
-                            <span
-                              className="dashboard-category-bullet"
-                              style={{
-                                color: getCategoryColor(group.category.id),
-                              }}
-                              aria-hidden="true"
-                            >
-                              ●
-                            </span>
                           )}
-
-                          <strong>{group.category.name}</strong>
                         </div>
 
                         <div className="dashboard-category-amount-group">
@@ -578,7 +582,10 @@ export default function Dashboard({ refreshKey, categories }: DashboardProps) {
                       </div>
 
                       {isExpanded && hasChildren && (
-                        <ul className="dashboard-category-children">
+                        <ul
+                          className="dashboard-category-children"
+                          style={{ borderLeftColor: groupColor }}
+                        >
                           {group.children
                             .slice()
                             .sort((a, b) => b.amount - a.amount)

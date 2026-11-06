@@ -54,18 +54,24 @@ function formatMoney(amount: number, currency?: string) {
   }
 }
 
-function formatDate(value: string) {
+function formatDateParts(value: string): { date: string; time: string } {
   const date = new Date(value);
 
-  return Number.isNaN(date.getTime())
-    ? "Invalid date"
-    : date.toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+  if (Number.isNaN(date.getTime())) {
+    return { date: "Invalid date", time: "" };
+  }
+
+  return {
+    date: date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    time: date.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 }
 
 function formatTypeLabel(type: TransactionType) {
@@ -405,7 +411,12 @@ function TransactionList({
                     >
                       <td data-label="Date">
                         <span className="desktop-date">
-                          {formatDate(transaction.occurredAt)}
+                          <span className="transaction-date-main">
+                            {formatDateParts(transaction.occurredAt).date}
+                          </span>
+                          <span className="transaction-date-time">
+                            {formatDateParts(transaction.occurredAt).time}
+                          </span>
                         </span>
                         <span className="mobile-date">
                           {new Date(transaction.occurredAt).toLocaleDateString(

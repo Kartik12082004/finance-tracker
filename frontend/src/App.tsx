@@ -73,6 +73,7 @@ import {
   Settings,
   Tags,
   Target,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 
@@ -117,9 +118,7 @@ const navigationGroups: {
   },
   {
     label: "Wealth",
-    items: [
-      { id: "investments", label: "Investments", icon: ChartNoAxesCombined },
-    ],
+    items: [{ id: "investments", label: "Investments", icon: TrendingUp }],
   },
 ];
 
@@ -711,7 +710,7 @@ function App() {
 
       case "categories":
         return (
-          <div className="page-section">
+          <div className="page-body">
             <Categories
               categories={categories}
               onCategoriesChanged={refreshCategories}
@@ -721,28 +720,28 @@ function App() {
 
       case "budgets":
         return (
-          <div className="page-section">
+          <div className="page-body">
             <Budgets refreshKey={dashboardRefreshKey} />
           </div>
         );
 
       case "goals":
         return (
-          <div className="page-section">
+          <div className="page-body">
             <Goals onFinanceDataChanged={refreshGoalRelatedFinanceData} />
           </div>
         );
 
       case "recurring":
         return (
-          <div className="page-section">
+          <div className="page-body">
             <RecurringTransactions />
           </div>
         );
 
       case "investments":
         return (
-          <div className="page-section">
+          <div className="page-body">
             <Investments accounts={accounts} />
           </div>
         );
